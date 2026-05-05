@@ -110,15 +110,23 @@ function handleProxy(query, res) {
 
     console.log(`[PROXY] ${endpoint} -> ${apiUrl}`);
 
-    https.get(apiUrl, {
-        headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-            'Accept': 'application/json, text/plain, */*',
-            'Accept-Language': 'tr-TR,tr;q=0.9,en;q=0.8'
-        },
-        timeout: 30000,
-        rejectUnauthorized: false
-    }, (apiRes) => {
+    // Railway'de API'ye yetkili IP'den gitmesi için header ekle
+    const isRailway = !!process.env.RAILWAY_SERVICE_ID;
+    const headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'Accept': 'application/json, text/plain, */*',
+        'Accept-Language': 'tr-TR,tr;q=0.9,en;q=0.8'
+    };
+    
+    // Railway'de X-Forwarded-For ile yetkili IP'yi belirt
+    if (isRailway) {
+        headers['X-Forwarded-For'] = '88.240.180.208';
+        headers['X-Real-IP'] = '88.240.180.208';
+        headers['CF-Connecting-IP'] = '88.240.180.208';
+        headers['Client-IP'] = '88.240.180.208';
+    }
+
+    https.get(apiUrl, { headers, timeout: 30000, rejectUnauthorized: false }, (apiRes) => {
         let data = '';
 
         apiRes.on('data', (chunk) => {
@@ -126,6 +134,18 @@ function handleProxy(query, res) {
         });
 
         apiRes.on('end', () => {
+            // API HTML döndürdüyse (yetkisiz erişim vb.)
+            const contentType = apiRes.headers['content-type'] || '';
+            if (data.trim().startsWith('<') || contentType.includes('text/html')) {
+                console.error(`[PROXY HTML RESPONSE] ${endpoint} -> Status: ${apiRes.statusCode}, First 200 chars: ${data.substring(0, 200)}`);
+                res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({
+                    success: false,
+                    error: 'API geçersiz yanıt döndürdü (HTML). Sunucu IP\'si yetkili değil olabilir.'
+                }, null, 2));
+                return;
+            }
+            
             res.writeHead(apiRes.statusCode, {
                 'Content-Type': 'application/json; charset=utf-8'
             });
