@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WOLTIX Sorgu Paneli</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <!-- Sol Menü -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-shield-halved"></i>
+            <span>WOLTIX</span>
+        </div>
+        
+        <div class="sidebar-menu">
+            <div class="menu-label">KİŞİSEL</div>
+            <button class="menu-btn active" data-type="tc">
+                <i class="fas fa-id-card"></i>
+                <span>TC Sorgu</span>
+            </button>
+            <button class="menu-btn" data-type="tcpro">
+                <i class="fas fa-user"></i>
+                <span>TC Profil</span>
+            </button>
+            <button class="menu-btn" data-type="adisoyadi">
+                <i class="fas fa-signature"></i>
+                <span>Ad Soyad</span>
+            </button>
+            <button class="menu-btn" data-type="gsm">
+                <i class="fas fa-mobile"></i>
+                <span>GSM Sorgu</span>
+            </button>
+
+            <div class="menu-label">AİLE & SÜLALE</div>
+            <button class="menu-btn" data-type="aile">
+                <i class="fas fa-people-group"></i>
+                <span>Aile Sorgu</span>
+            </button>
+            <button class="menu-btn" data-type="sulale">
+                <i class="fas fa-tree"></i>
+                <span>Sülale Sorgu</span>
+            </button>
+
+            <div class="menu-label">ADRES</div>
+            <button class="menu-btn" data-type="adres">
+                <i class="fas fa-location-dot"></i>
+                <span>Adres Sorgu</span>
+            </button>
+
+            <div class="menu-label">MÜLK</div>
+            <button class="menu-btn" data-type="tapu" disabled>
+                <i class="fas fa-landmark"></i>
+                <span>Tapu Sorgu</span>
+                <span class="badge badge-warning">Yakında</span>
+            </button>
+            <button class="menu-btn" data-type="adaparsel" disabled>
+                <i class="fas fa-map"></i>
+                <span>Ada Parsel</span>
+                <span class="badge badge-warning">Yakında</span>
+            </button>
+
+            <div class="menu-label">DİĞER</div>
+            <button class="menu-btn" data-type="isyeri" disabled>
+                <i class="fas fa-building"></i>
+                <span>İşyeri Sorgu</span>
+                <span class="badge badge-warning">Yakında</span>
+            </button>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="status">
+                <span class="status-dot"></span>
+                <span>API Bağlı</span>
+            </div>
+            <button class="menu-btn admin-btn" onclick="location.href='/admin'">
+                <i class="fas fa-shield"></i>
+                <span>Admin Panel</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Menü Toggle (Mobil) -->
+    <button class="menu-toggle" id="menuToggle">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- Ana İçerik -->
+    <main class="main-content">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <h1 id="pageTitle">TC Sorgu</h1>
+                <p class="header-desc" id="pageDesc">TC Kimlik numarası ile sorgulama yapın</p>
+            </div>
+        </div>
+
+        <!-- Sorgu Kartı -->
+        <div class="query-card">
+            <div class="input-group">
+                <div class="input-wrapper" id="inputWrapper">
+                    <i class="fas fa-id-card input-icon"></i>
+                    <input type="text" id="queryInput" placeholder="TC Kimlik Numarası giriniz..." maxlength="11" autocomplete="off">
+                    <button class="clear-btn" id="clearBtn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <button class="search-btn" id="searchBtn">
+                    <i class="fas fa-search"></i>
+                    <span>Sorgula</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Filtre Alanı -->
+        <div class="filter-card" id="filterArea" style="display: none;"></div>
+
+        <!-- Sonuç Kartı -->
+        <div class="result-card" id="resultCard" style="display: none;">
+            <div class="card-header">
+                <i class="fas fa-list"></i>
+                <h2>Sorgu Sonuçları</h2>
+                <span class="result-count" id="resultCount">0 kayıt</span>
+            </div>
+            <div class="result-content" id="resultContent"></div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>WOLTIX Sorgu Paneli v3.0 | Tüm hakları saklıdır.</p>
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader">
+            <i class="fas fa-spinner fa-spin"></i>
+            <span>Sorgulanıyor...</span>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

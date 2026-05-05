@@ -1,0 +1,12 @@
+{
+  "name": "woltix-sorgu-paneli",
+  "version": "2.0.0",
+  "description": "WOLTIX Sorgu Paneli - Railway Deploy",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
