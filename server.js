@@ -686,32 +686,47 @@ function serveStaticFile(pathname, res) {
     });
 }
 
-// Network arayüzlerini bul
+// Network arayüzlerini bul (Railway'de boş olabilir)
 const os = require('os');
 const interfaces = os.networkInterfaces();
 const addresses = [];
 
-Object.keys(interfaces).forEach((ifname) => {
-    interfaces[ifname].forEach((iface) => {
-        if (iface.family === 'IPv4' && !iface.internal) {
-            addresses.push(iface.address);
+if (interfaces) {
+    Object.keys(interfaces).forEach((ifname) => {
+        if (interfaces[ifname]) {
+            interfaces[ifname].forEach((iface) => {
+                if (iface && iface.family === 'IPv4' && !iface.internal) {
+                    addresses.push(iface.address);
+                }
+            });
         }
     });
-});
+}
 
 server.listen(PORT, '0.0.0.0', () => {
+    const isRailway = !!process.env.RAILWAY_SERVICE_ID;
+    
     console.log('');
     console.log('╔══════════════════════════════════════════════╗');
     console.log('║     WOLTIX1 Sorgu Paneli Sunucu             ║');
     console.log('╠══════════════════════════════════════════════╣');
-    console.log(`║  Local:   http://localhost:${PORT}              ║`);
-    addresses.forEach((addr) => {
-        const spaces = ' '.repeat(10 - addr.length);
-        console.log(`║  Network: http://${addr}:${PORT}${spaces}║`);
-    });
-    console.log('╠══════════════════════════════════════════════╣');
-    console.log('║  Ayni WiFi\'daki cihazlardan erisim icin:    ║');
-    console.log('║  http://<bu-bilgisayarin-ip-adresi>:3000     ║');
+    console.log(`║  Local:   http://localhost:${PORT}${' '.repeat(10 - String(PORT).length)}║`);
+    
+    if (addresses.length > 0) {
+        addresses.forEach((addr) => {
+            const spaces = addr.length <= 10 ? ' '.repeat(10 - addr.length) : '';
+            console.log(`║  Network: http://${addr}:${PORT}${spaces}║`);
+        });
+    }
+    
+    if (isRailway) {
+        console.log('║  Railway: Deploy basarili!                    ║');
+        console.log(`║  Port:    ${PORT}${' '.repeat(10 - String(PORT).length)}                              ║`);
+    } else {
+        console.log('╠══════════════════════════════════════════════╣');
+        console.log('║  Ayni WiFi\'daki cihazlardan erisim icin:    ║');
+        console.log(`║  http://<bu-bilgisayarin-ip-adresi>:${PORT}     ║`);
+    }
     console.log('╚══════════════════════════════════════════════╝');
     console.log('');
 });
