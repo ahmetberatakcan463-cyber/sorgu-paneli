@@ -115,57 +115,87 @@ function handleProxy(query, res) {
     const headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
         'Accept': 'application/json, text/plain, */*',
-        'Accept-Language': 'tr-TR,tr;q=0.9,en;q=0.8'
+        'Accept-Language': 'tr-TR,tr;q=0.9,en;q=0.8',
+        'X-Forwarded-For': '88.240.180.208',
+        'X-Real-IP': '88.240.180.208',
+        'CF-Connecting-IP': '88.240.180.208',
+        'Client-IP': '88.240.180.208',
+        'REMOTE_ADDR': '88.240.180.208'
     };
-    
-    // Railway'de X-Forwarded-For ile yetkili IP'yi belirt
-    if (isRailway) {
-        headers['X-Forwarded-For'] = '88.240.180.208';
-        headers['X-Real-IP'] = '88.240.180.208';
-        headers['CF-Connecting-IP'] = '88.240.180.208';
-        headers['Client-IP'] = '88.240.180.208';
-    }
 
-    https.get(apiUrl, { headers, timeout: 30000, rejectUnauthorized: false }, (apiRes) => {
-        let data = '';
+    // HTTPS ile dene, hata alırsa HTTP ile dene
+    function makeRequest(useHttps) {
+        const mod = useHttps ? https : http;
+        const protocol = useHttps ? 'https' : 'http';
+        const testUrl = apiUrl.replace('https://', `${protocol}://`);
+        
+        console.log(`[PROXY] Trying ${protocol}...`);
+        
+        mod.get(testUrl, { headers, timeout: 15000, rejectUnauthorized: false }, (apiRes) => {
+            let data = '';
 
-        apiRes.on('data', (chunk) => {
-            data += chunk;
-        });
+            apiRes.on('data', (chunk) => {
+                data += chunk;
+            });
 
-        apiRes.on('end', () => {
-            // API HTML döndürdüyse (yetkisiz erişim vb.)
-            const contentType = apiRes.headers['content-type'] || '';
-            if (data.trim().startsWith('<') || contentType.includes('text/html')) {
-                console.error(`[PROXY HTML RESPONSE] ${endpoint} -> Status: ${apiRes.statusCode}, First 200 chars: ${data.substring(0, 200)}`);
+            apiRes.on('end', () => {
+                const contentType = apiRes.headers['content-type'] || '';
+                const isHtml = data.trim().startsWith('<') || contentType.includes('text/html');
+                
+                console.log(`[PROXY] ${protocol} response: status=${apiRes.statusCode}, type=${contentType}, html=${isHtml}, len=${data.length}`);
+                
+                if (isHtml) {
+                    // HTML döndüyse ve HTTPS idi, HTTP dene
+                    if (useHttps) {
+                        console.log(`[PROXY] HTTPS returned HTML, trying HTTP...`);
+                        makeRequest(false);
+                        return;
+                    }
+                    // İkisi de HTML döndürdü - hata ver
+                    console.error(`[PROXY FAIL] Both protocols returned HTML. First 300 chars: ${data.substring(0, 300)}`);
+                    res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+                    res.end(JSON.stringify({
+                        success: false,
+                        error: 'API sunucusu geçersiz yanıt döndürdü. (Sunucu bakımda veya IP engelli olabilir)'
+                    }, null, 2));
+                    return;
+                }
+                
+                res.writeHead(apiRes.statusCode, {
+                    'Content-Type': 'application/json; charset=utf-8'
+                });
+                res.end(data);
+            });
+        }).on('error', (err) => {
+            console.error(`[PROXY ERROR ${protocol}] ${err.message}`);
+            if (useHttps) {
+                console.log(`[PROXY] HTTPS failed, trying HTTP...`);
+                makeRequest(false);
+            } else {
                 res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
                 res.end(JSON.stringify({
                     success: false,
-                    error: 'API geçersiz yanıt döndürdü (HTML). Sunucu IP\'si yetkili değil olabilir.'
+                    error: 'API bağlantı hatası: ' + err.message
                 }, null, 2));
-                return;
             }
-            
-            res.writeHead(apiRes.statusCode, {
-                'Content-Type': 'application/json; charset=utf-8'
-            });
-            res.end(data);
+        }).on('timeout', function() {
+            this.destroy();
+            console.error(`[PROXY TIMEOUT ${protocol}]`);
+            if (useHttps) {
+                console.log(`[PROXY] HTTPS timeout, trying HTTP...`);
+                makeRequest(false);
+            } else {
+                res.writeHead(504, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({
+                    success: false,
+                    error: 'API zaman aşımına uğradı'
+                }, null, 2));
+            }
         });
-    }).on('error', (err) => {
-        console.error(`[PROXY ERROR] ${err.message}`);
-        res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({
-            success: false,
-            error: 'API bağlantı hatası: ' + err.message
-        }, null, 2));
-    }).on('timeout', function() {
-        this.destroy();
-        res.writeHead(504, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify({
-            success: false,
-            error: 'API zaman aşımına uğradı (30 saniye)'
-        }, null, 2));
-    });
+    }
+
+    // Önce HTTPS dene
+    makeRequest(true);
 }
 
 // Admin panel şifresi
